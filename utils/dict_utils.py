@@ -12,16 +12,26 @@ def merge_dict_lists(key, base_list, additional_list) -> List[dict]:
     Returns:
         list: 병합된 딕셔너리 리스트
     """
-    # 딕셔너리 컴프리헨션으로 기본 리스트의 딕셔너리들 저장
-    result_dict = {item[key]: item for item in base_list if key in item}
-    
-    # 딕셔너리 메소드 활용해 추가 리스트 병합
+    def _is_empty(value):
+        # 0과 False는 의미 있는 값이므로 빈 값으로 취급하지 않는다.
+        return value is None or value == '' or value == [] or value == {}
+
+    # 입력 딕셔너리를 직접 수정하지 않도록 복사해서 저장
+    result_dict = {item[key]: dict(item) for item in base_list if key in item}
+
     for item in additional_list:
-        if key in item and item[key] in result_dict:
-            result_dict[item[key]] |= item
-        elif key in item:
-            result_dict[item[key]] = item
-            
+        if key not in item:
+            continue
+        if item[key] in result_dict:
+            existing = result_dict[item[key]]
+            for field, value in item.items():
+                # 상세 단계의 빈 값이 목록 단계에서 수집한 값을 지우지 않게 한다.
+                if _is_empty(value) and not _is_empty(existing.get(field)):
+                    continue
+                existing[field] = value
+        else:
+            result_dict[item[key]] = dict(item)
+
     return list(result_dict.values())
 
 def pick_fields(dict, keys):

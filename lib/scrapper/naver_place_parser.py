@@ -15,6 +15,8 @@ class NaverPlaceParser:
         return {
             # 플레이스 ID
             "id": int(self._get_detail_base().get('id', '')),
+            # 전화번호 (목록 응답에서 010 번호가 숨겨지는 경우 상세 데이터로 보완)
+            "tel": self._parse_tel(),
 
             # 가격표 이미지
             "menu_image_urls": self._parse_menu_images(),
@@ -49,6 +51,15 @@ class NaverPlaceParser:
         return self.apollo_data.get(detail_base_key, {})
 
     # --- Parsing ---
+
+    def _parse_tel(self):
+        """상세 데이터의 전화번호. 목록 단계와 동일하게 phone을 virtualPhone보다 우선한다."""
+        detail_base = self._get_detail_base()
+        for source in (detail_base, self.detail_data or {}):
+            tel = source.get('phone') or source.get('virtualPhone')
+            if tel:
+                return tel
+        return ''
 
     def _parse_menu_images(self):
         """[홈] 가격표 이미지"""
